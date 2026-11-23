@@ -1,0 +1,1 @@
+run,channel,time,eventNumber,groupNumber,energy,isSignal,isPulser,rejectBadIntervals,badForAnalysis,singleTrigger,numberOfPulses,timeStamp,riseTime,decayTime,delay
