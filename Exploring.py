@@ -1,5 +1,5 @@
 # %% [markdown]
-# CUORE High Multiplicity Background Analysis
+### CUORE High Multiplicity Background Analysis
 
 # %% [markdown]
 #### Import packages
@@ -38,7 +38,10 @@ data = {file.stem: pd.read_csv(file, names=names, header=0) for file in director
 # %%
 # One representative timestamp per coincidence group
 events = (data['350562_data'].groupby("groupNumber").agg(**{'time(s)':("time(s)", "median"), 'NumberOfHits':("eventNumber", "size"), 
-                                                            'TotalEnergy(keV)':('energy(keV)', "sum")}).reset_index().sort_values("time(s)"))
+                                                            'TotalEnergy(keV)':('energy(keV)', "sum"), 
+                                                            'DecayTime(s)':('decayTime(s)', "mean"),'DecayTimeUnc(s)':('decayTime(s)', 'std'),
+                                                            'RiseTime(s)':('riseTime(s)', 'mean'), 'RiseTimeUnc(s)':('riseTime(s)', 'std')})
+                                                            .reset_index().sort_values("time(s)"))
 
 channel_popularity = (data['350562_data'].groupby("channel").agg(**{'NumberOfHits':("eventNumber", "size")}).reset_index().sort_values("NumberOfHits"))
 
@@ -47,6 +50,10 @@ print("Number of physical events:", N)
 print('\n')
 
 events
+
+# %%
+sorted_by_group = pd.DataFrame(data['350562_data'].sort_values('groupNumber'))
+sorted_by_group.to_csv(r'C:/Users/embut/Documents/Pitt/SurukuchiResearch/CUORE-high-multiplicity/sorted_by_group.csv', index=False, header=True)
 
 # %%
 #### Defining conditional event-time models (not in use)
@@ -91,31 +98,31 @@ def log_likelihood(params, degree):
 
     return np.sum(eta_events) - N * log_integral
 '''
-# ============================================================
-# 3) Plot stuff
-# ============================================================
+
+# %% [markdown]
+### Plot stuff
+
+# %% [markdown]
+# Number of hits over time
+
+# %%
+#groupbins = np.arange(min(data['350562_data']['groupNumber']), max(data['350562_data']['groupNumber'])+2)
 
 binwidth = 500
 timebins = np.arange(min(data['350562_data']['time(s)']), max(data['350562_data']['time(s)'])+binwidth, binwidth)
 
-groupbins = np.arange(min(data['350562_data']['groupNumber']), max(data['350562_data']['groupNumber'])+2)
-
-channelbins = np.arange(min(data['350562_data']['channel']), max(data['350562_data']['channel'])+1)
-
 plt.figure(figsize=(7,5))#, dpi=1200)
-#plt.subplot(1,2,1)
 plt.hist(data['350562_data']['time(s)'], bins=timebins)
 plt.title('Number of Hits Over Time from Run 350562')
 plt.xlabel('Time (s)')
 plt.ylabel('Number of Hits')
-'''
-plt.subplot(1,2,2)
-plt.hist(data['350562_data']['groupNumber'], bins=groupbins)
-plt.title('Number of Hits Per Group')
-plt.xlabel('Group Number')
-plt.ylabel('Number of Hits')
-'''
 #plt.show()
+
+# %% [markdown]
+# Number of hits per channel
+
+# %%
+channelbins = np.arange(min(data['350562_data']['channel']), max(data['350562_data']['channel'])+1)
 
 plt.figure(figsize=(7,5))#, dpi=1200)
 plt.hist(data['350562_data']['channel'], bins=channelbins, color='green')
@@ -124,6 +131,10 @@ plt.xlabel('Channel Number')
 plt.ylabel('Number of Hits')
 #plt.show()
 
+# %% [markdown]
+# Hits and total energy by group number
+
+# %%
 barwidth = 0.3
 
 fig, ax1 = plt.subplots(figsize=(8,5))
@@ -131,7 +142,7 @@ fig, ax1 = plt.subplots(figsize=(8,5))
 ax1.bar(events['groupNumber']+(barwidth/2), events['NumberOfHits'], width=barwidth, color='rebeccapurple')
 ax1.set_xlabel('Group Number')
 ax1.set_ylabel('Number of Hits', color='rebeccapurple')
-ax1.set_title('Hits and Energy by Group Number for Run 350562')
+ax1.set_title('Hits and Total Energy by Group Number for Run 350562')
 ax1.tick_params(axis='y', labelcolor='rebeccapurple')
 
 ax2 = ax1.twinx()
@@ -141,11 +152,31 @@ ax2.set_ylabel('Total Deposited Energy (MeV)', color='maroon')
 ax2.tick_params(axis='y', labelcolor='maroon')
 
 fig.tight_layout()
-#plt.show()
+plt.show()
 
+# %% [markdown]
+# Rise and Decay Times
+
+# %%
+plt.figure(figsize=(7,5))
 plt.subplot(1,2,1)
 plt.title('Rise and Decay Times by Hit')
 plt.xlabel('Rise Time (s)')
 plt.ylabel('Decay Time (s)')
-plt.scatter(data['350562_data']['riseTime(s)'], data['350562_data']['decayTime(s)'], color='darkgoldenrod')
+plt.scatter(data['350562_data']['riseTime(s)'], data['350562_data']['decayTime(s)'], color='rebeccapurple', marker='.')
+
+plt.subplot(1,2,2)
+plt.title('Rise and Decay Times by Group')
+plt.xlabel('Rise Time (s)')
+plt.ylabel('Decay TIme (s)')
+plt.errorbar(events['RiseTime(s)'], events['DecayTime(s)'], xerr=events['RiseTimeUnc(s)'],
+             yerr=events['DecayTimeUnc(s)'], color='maroon')
+plt.grid()
+
 plt.show()
+
+# %% [markdown]
+# Total versus Mean Energy by Group
+
+# %%
+
