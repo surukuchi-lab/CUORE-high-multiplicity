@@ -1,3 +1,10 @@
+# %% [markdown]
+# CUORE High Multiplicity Background Analysis
+
+# %% [markdown]
+#### Import packages
+
+# %%
 import numpy as np
 import pandas as pd
 from pathlib import Path
@@ -8,42 +15,44 @@ import matplotlib.pyplot as plt
 #from scipy.optimize import minimize
 #from scipy.special import logsumexp
 
-# ===================================================
-# 1) Load data
-# ===================================================
+# %% [markdown]
+#### Load data
 
+# %%
 directory = Path(r'C:/Users/embut/Documents/Pitt/SurukuchiResearch/CUORE-high-multiplicity/OutputFiles')
 
 names = ['run','channel','time(s)','eventNumber','groupNumber','energy(keV)','isSignal','isPulser','rejectBadIntervals','badForAnalysis',
          'singleTrigger','numberOfPulses','timeStamp','riseTime(s)','decayTime(s)','delay(s)']
 
+# The code below concatenated all run files (not in use)
 #csv_files = glob.glob(os.path.join(directory, "*.csv"))
-
 #data = pd.concat([pd.read_csv(file).assign(source_file=os.path.basename(file)) 
 #                for file in csv_files], ignore_index=True)
 
+# The code below sets up a dictionary with each run file as a seprate entry (in use)
 data = {file.stem: pd.read_csv(file, names=names, header=0) for file in directory.glob("*.csv")}
 
+# %% [markdown]
+#### Group hits in a single run file by group number
+
+# %%
 # One representative timestamp per coincidence group
 events = (data['350562_data'].groupby("groupNumber").agg(**{'time(s)':("time(s)", "median"), 'NumberOfHits':("eventNumber", "size"), 
-                                                            'energy(keV)':('energy(keV)', "sum")}).reset_index().sort_values("time(s)"))
+                                                            'TotalEnergy(keV)':('energy(keV)', "sum")}).reset_index().sort_values("time(s)"))
 
 channel_popularity = (data['350562_data'].groupby("channel").agg(**{'NumberOfHits':("eventNumber", "size")}).reset_index().sort_values("NumberOfHits"))
 
-print(events)
-
-timestamps = events["time(s)"].to_numpy()
-N = len(timestamps)
+N = len(events['time(s)'])
 print("Number of physical events:", N)
+print('\n')
 
-runs = []
+events
 
+# %%
+#### Defining conditional event-time models (not in use)
 
+# %% [raw]
 '''
-# ============================================================
-# 2) Define conditional event-time models
-# ============================================================
-
 # Model:
 # lambda(t) = exp(a0 + a1*x + a2*x^2 + ...)
 
@@ -83,7 +92,7 @@ def log_likelihood(params, degree):
     return np.sum(eta_events) - N * log_integral
 '''
 # ============================================================
-# 3) Plot histogram of events
+# 3) Plot stuff
 # ============================================================
 
 binwidth = 500
@@ -106,14 +115,14 @@ plt.title('Number of Hits Per Group')
 plt.xlabel('Group Number')
 plt.ylabel('Number of Hits')
 '''
-plt.show()
+#plt.show()
 
 plt.figure(figsize=(7,5))#, dpi=1200)
 plt.hist(data['350562_data']['channel'], bins=channelbins, color='green')
 plt.title('Number of Hits Per Channel from Run 350562')
 plt.xlabel('Channel Number')
 plt.ylabel('Number of Hits')
-plt.show()
+#plt.show()
 
 barwidth = 0.3
 
@@ -127,9 +136,16 @@ ax1.tick_params(axis='y', labelcolor='rebeccapurple')
 
 ax2 = ax1.twinx()
 
-ax2.bar(events['groupNumber']-(barwidth/2), events['energy(keV)'] / (10**3), width=barwidth, color='maroon')
+ax2.bar(events['groupNumber']-(barwidth/2), events['TotalEnergy(keV)'] / (10**3), width=barwidth, color='maroon')
 ax2.set_ylabel('Total Deposited Energy (MeV)', color='maroon')
 ax2.tick_params(axis='y', labelcolor='maroon')
 
 fig.tight_layout()
+#plt.show()
+
+plt.subplot(1,2,1)
+plt.title('Rise and Decay Times by Hit')
+plt.xlabel('Rise Time (s)')
+plt.ylabel('Decay Time (s)')
+plt.scatter(data['350562_data']['riseTime(s)'], data['350562_data']['decayTime(s)'], color='darkgoldenrod')
 plt.show()
