@@ -36,9 +36,15 @@ data = {file.stem: pd.read_csv(file, names=names, header=0) for file in director
 #### Group hits in a single run file by group number
 
 # %%
+# Convert columns to numerics
+cols_to_convert = data['350562_data'].columns.drop('timeStamp')
+data['350562_data'][cols_to_convert] = data['350562_data'][cols_to_convert].apply(pd.to_numeric, errors='coerce')
+data['350562_data'] = data['350562_data'].replace([np.inf, -np.inf], np.nan)
+
 # One representative timestamp per coincidence group
 events = (data['350562_data'].groupby("groupNumber").agg(**{'time(s)':("time(s)", "median"), 'NumberOfHits':("eventNumber", "size"), 
                                                             'TotalEnergy(keV)':('energy(keV)', "sum"), 
+                                                            'MeanEnergy(keV)':('energy(keV)', 'mean'), "MeanEnergyUnc(keV)":('energy(keV)', 'std'),
                                                             'DecayTime(s)':('decayTime(s)', "mean"),'DecayTimeUnc(s)':('decayTime(s)', 'std'),
                                                             'RiseTime(s)':('riseTime(s)', 'mean'), 'RiseTimeUnc(s)':('riseTime(s)', 'std')})
                                                             .reset_index().sort_values("time(s)"))
@@ -52,8 +58,8 @@ print('\n')
 events
 
 # %%
-sorted_by_group = pd.DataFrame(data['350562_data'].sort_values('groupNumber'))
-sorted_by_group.to_csv(r'C:/Users/embut/Documents/Pitt/SurukuchiResearch/CUORE-high-multiplicity/sorted_by_group.csv', index=False, header=True)
+sorted_by_group_350562 = pd.DataFrame(data['350562_data'].sort_values('groupNumber'))
+sorted_by_group_350562.to_csv(r'C:/Users/embut/Documents/Pitt/SurukuchiResearch/CUORE-high-multiplicity/Run350562_SortedByGroup.csv', index=False, header=True)
 
 # %%
 #### Defining conditional event-time models (not in use)
@@ -112,7 +118,7 @@ binwidth = 500
 timebins = np.arange(min(data['350562_data']['time(s)']), max(data['350562_data']['time(s)'])+binwidth, binwidth)
 
 plt.figure(figsize=(7,5))#, dpi=1200)
-plt.hist(data['350562_data']['time(s)'], bins=timebins)
+plt.hist(data['350562_data']['time(s)'], bins=timebins, color='green')
 plt.title('Number of Hits Over Time from Run 350562')
 plt.xlabel('Time (s)')
 plt.ylabel('Number of Hits')
@@ -158,25 +164,34 @@ plt.show()
 # Rise and Decay Times
 
 # %%
-plt.figure(figsize=(7,5))
+plt.figure(figsize=(10,5))
 plt.subplot(1,2,1)
 plt.title('Rise and Decay Times by Hit')
 plt.xlabel('Rise Time (s)')
 plt.ylabel('Decay Time (s)')
 plt.scatter(data['350562_data']['riseTime(s)'], data['350562_data']['decayTime(s)'], color='rebeccapurple', marker='.')
+plt.grid()
 
 plt.subplot(1,2,2)
 plt.title('Rise and Decay Times by Group')
 plt.xlabel('Rise Time (s)')
 plt.ylabel('Decay TIme (s)')
 plt.errorbar(events['RiseTime(s)'], events['DecayTime(s)'], xerr=events['RiseTimeUnc(s)'],
-             yerr=events['DecayTimeUnc(s)'], color='maroon')
+             yerr=events['DecayTimeUnc(s)'], fmt='.', color='maroon')
+plt.xlim(left=0)
+plt.ylim(bottom=0)
 plt.grid()
-
-plt.show()
 
 # %% [markdown]
 # Total versus Mean Energy by Group
 
 # %%
+plt.title('Energy Deposited by Group')
+plt.xlabel('Total Energy Deposited (MeV)')
+plt.ylabel('Mean Energy Deposited (keV)')
+plt.errorbar(events['TotalEnergy(keV)']/10**3, events['MeanEnergy(keV)'], yerr=events['MeanEnergyUnc(keV)'],
+             fmt='.', color='maroon')
+plt.ylim(bottom=0)
+plt.grid()
 
+# %%
